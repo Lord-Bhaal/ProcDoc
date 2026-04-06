@@ -112,16 +112,16 @@ local PROC_DATA = {
             alertStyle       = "LEFT", -- preview only; live logic spawns LEFT/RIGHT/TOP2 as tiers advance
         },
     },
-["DRUID"] = {
+    ["DRUID"] = {
         {
-            buffName         = "Nature's Grace",
-			texture          = "Interface\\Icons\\Spell_Nature_NaturesBlessing",
+            buffName         = "Clearcasting",
+            texture          = "Interface\\Icons\\Spell_Shadow_ManaBurn",
             alertTexturePath = "Interface\\AddOns\\ProcDoc\\img\\DruidClearcasting.tga",
             alertStyle       = "TOP",
-        },        
-		{
-            buffName         = "Clearcasting",
-			texture          = "Interface\\Icons\\Spell_Shadow_ManaBurn",
+        },
+        {
+            buffName         = "Nature's Grace",
+            texture          = "Interface\\Icons\\Spell_Nature_NaturesBlessing",
             alertTexturePath = "Interface\\AddOns\\ProcDoc\\img\\DruidNaturesGrace.tga",
             alertStyle       = "SIDES",
         },
@@ -155,12 +155,6 @@ local PROC_DATA = {
             alertTexturePath = "Interface\\AddOns\\ProcDoc\\img\\DruidNatureEclipse.tga",
             alertStyle       = "SIDES2",
         },
-		{
-            buffName         = "Improved Attacks",
-            texture          = "Interface\\Icons\\Spell_Nature_MagicImmunity",
-            alertTexturePath = "Interface\\AddOns\\ProcDoc\\img\\WarriorOverpower.tga",
-            alertStyle       = "TOP",
-        },
     },
     ["SHAMAN"] = {
         {
@@ -193,7 +187,31 @@ local PROC_DATA = {
             buffName         = "Quick Shots",
             texture          = "Interface\\Icons\\Ability_Warrior_InnerRage",
             alertTexturePath = "Interface\\AddOns\\ProcDoc\\img\\HunterQuickShots.tga",
-            alertStyle       = "SIDES",
+            alertStyle       = "SIDES2",
+        },
+        {
+            buffName         = "Lock and Load",
+            texture          = nil,
+            alertTexturePath = "Interface\\AddOns\\ProcDoc\\img\\Lock_and_Load.blp",
+            alertStyle       = "TOP2",
+        },
+        {
+            buffName         = "Explosive Ammunition",
+            texture          = nil,
+            alertTexturePath = "Interface\\AddOns\\ProcDoc\\img\\impact.blp",
+            alertStyle       = "TOP",
+        },
+        {
+            buffName         = "Poisonous Ammunition",
+            texture          = nil,
+            alertTexturePath = "Interface\\AddOns\\ProcDoc\\img\\DruidNaturesGrace.tga",
+            alertStyle       = "TOP_ROTATED",
+        },
+        {
+            buffName         = "Enchanted Ammunition",
+            texture          = nil,
+            alertTexturePath = "Interface\\AddOns\\ProcDoc\\img\\serendipity.blp",
+            alertStyle       = "TOP",
         },
     },
     ["WARRIOR"] = {
@@ -242,6 +260,14 @@ local PROC_DATA = {
             texture          = "Interface\\Icons\\Spell_Holy_AuraMastery",
             alertTexturePath = "Interface\\AddOns\\ProcDoc\\img\\PaladinDaybreak.tga",
             alertStyle       = "TOP",
+        },
+        {
+            -- Triggered by Crusader Strike. Reduces damage of the next blocked attack.
+            -- Lasts 10 seconds.
+            buffName         = "Zealous Defence",
+            texture          = nil,
+            alertTexturePath = "Interface\\AddOns\\ProcDoc\\img\\Grand_Crusader.tga",
+            alertStyle       = "SIDES2",
         },
     },
     ["ROGUE"] = {
@@ -318,19 +344,19 @@ local ACTION_PROCS = {
     },
     ["HUNTER"] = {
         {
-            buffName        = "Lacerate", 
+            buffName        = "Lacerate",
             texture         = "Interface\\Icons\\Spell_Lacerate_1c",
             alertTexturePath= "Interface\\AddOns\\ProcDoc\\img\\HunterMongooseBite.tga",
-            alertStyle      = "SIDES2",
+            alertStyle      = "SIDES",
             spellName       = "Lacerate"
         },
         {
-            buffName        = "Baited Shot",
-            texture         = "Interface\\Icons\\Inv_Misc_Food_66",
-            alertTexturePath= "Interface\\AddOns\\ProcDoc\\img\\HunterBaitedShot.tga",
+            buffName        = "Kill Command",
+            texture         = "Interface\\Icons\\Ability_Hunter_KillCommand",
+            alertTexturePath= "Interface\\AddOns\\ProcDoc\\img\\Lock_and_Load.blp",
             alertStyle      = "TOP",
-            spellName       = "Baited Shot"
-        }
+            spellName       = "Kill Command"
+        },
     },
     ["PALADIN"] = {
         {
@@ -373,7 +399,7 @@ local ACTION_PROC_DEFAULT_DURATIONS = {
     ["Surprise Attack"] = 5,  
     ["Arcane Surge"]    = 4,
     ["Lacerate"]        = 4,
-    ["Baited Shot"]     = 4,
+    ["Kill Command"]     = 4,
 }
 
 -- Hot Streak (Turtle WoW custom, stack-based visual) constants (Vanilla 1.12 compatible logic)
@@ -444,7 +470,7 @@ local function CreateAlertFrame(style)
     alertObj.pulseDir      = alphaStep
 
     -- Decide frame size and positions based on style
-    if style == "TOP" or style == "TOP2" then
+    if style == "TOP" or style == "TOP2" or style == "TOP_ROTATED" then
         alertObj.baseWidth  = 256
         alertObj.baseHeight = 128
 
@@ -454,6 +480,9 @@ local function CreateAlertFrame(style)
         tex:SetWidth(alertObj.baseWidth)
         tex:SetHeight(alertObj.baseHeight)
         tex:SetAlpha(0)
+        if style == "TOP_ROTATED" then
+            tex:SetTexCoord(0, 1, 1, 1, 0, 0, 1, 0)
+        end
         tex:Hide()
         table.insert(alertObj.textures, tex)
     elseif style == "SIDES" or style == "SIDES2" then
@@ -533,7 +562,7 @@ end
 local function ProcDoc_ReanchorAlert(alertObj)
     if not alertObj or not alertObj.textures then return end
     local style = alertObj.style
-    if style == "TOP" or style == "TOP2" then
+    if style == "TOP" or style == "TOP2" or style == "TOP_ROTATED" then
         local tex = alertObj.textures[1]
         if tex then
             tex:ClearAllPoints()
@@ -733,7 +762,7 @@ local _, playerClass = UnitClass("player")
 local normalProcs  = PROC_DATA[playerClass] or {}
 local actionProcs  = ACTION_PROCS[playerClass] or {}  -- e.g. Overpower
 
--- Merge them into one big “classProcs” table
+-- Merge them into one big â€œclassProcsâ€ table
 local classProcs = {}
 for _, p in ipairs(normalProcs) do
     table.insert(classProcs, p)
@@ -744,7 +773,7 @@ end
 
 -- 7) Buff-based detection
 
--- Holds which buff names we’ve already played a sound for.
+-- Holds which buff names weâ€™ve already played a sound for.
 local knownBuffProcs = {}
 local buffStackCounts = {}
 
@@ -769,7 +798,7 @@ local function CheckProcs()
 
     -- 2) Gather a list of all currently active buff-based procs
     local activeBuffProcs = {}
-    local activeBuffNames = {}  -- just the names, for quick “did it fall off?” checks
+    local activeBuffNames = {}  -- just the names, for quick â€œdid it fall off?â€ checks
 
     local hotStreakStacks = 0
     buffStackCounts = {}
@@ -801,7 +830,7 @@ local function CheckProcs()
 
             for _, procInfo in ipairs(normalProcs) do
                 if ProcDocDB.procsEnabled[procInfo.buffName] ~= false then
-                    if (buffTexture == procInfo.texture) and (buffName == procInfo.buffName) then
+                    if (procInfo.texture == nil or buffTexture == procInfo.texture) and (buffName == procInfo.buffName) then
                         table.insert(activeBuffProcs, procInfo)
                         activeBuffNames[procInfo.buffName] = true
                         -- Store stack count if any (>=1 valid)
@@ -1343,7 +1372,7 @@ local testProcAlerts = {}
 local function RefreshTestProc()
     for buffName, alertObj in pairs(testProcAlerts) do
         if alertObj.isActive then
-            if alertObj.style == "TOP" or alertObj.style == "TOP2" then
+            if alertObj.style == "TOP" or alertObj.style == "TOP2" or alertObj.style == "TOP_ROTATED" then
                 local tex = alertObj.textures[1]
                 tex:ClearAllPoints()
                 local offsetY = (alertObj.style == "TOP2") and (topOffset + 50) or topOffset
@@ -1380,7 +1409,7 @@ local function RefreshTestProc()
         if not maxScale then maxScale = 1.0 end
 
         -- Re-anchor the test proc based on its style
-        if testProcAlertObj.style == "TOP" or testProcAlertObj.style == "TOP2" then
+        if testProcAlertObj.style == "TOP" or testProcAlertObj.style == "TOP2" or testProcAlertObj.style == "TOP_ROTATED" then
             local tex = testProcAlertObj.textures[1]
             tex:ClearAllPoints()
             local offsetY = (testProcAlertObj.style == "TOP2") and (topOffset + 50) or topOffset
@@ -1469,7 +1498,7 @@ local function ShowTestBuffAlert(procInfo)
     end
 
     -- Now re-anchor based on style
-    if style == "TOP" or style == "TOP2" then
+    if style == "TOP" or style == "TOP2" or style == "TOP_ROTATED" then
         local tex = alertObj.textures[1]
         local offsetY = (style == "TOP2") and (topOffset + 50) or topOffset
         tex:ClearAllPoints()
